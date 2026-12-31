@@ -2,7 +2,14 @@
 import tkinter as tk
 import viewer
 
-original = tk.Tk.__init__
+# Patch whichever Tk class run_gui actually instantiates (TkDnD on Linux).
+base = tk.Tk
+try:
+    from tkinterdnd2 import TkinterDnD
+    base = TkinterDnD.Tk
+except ImportError:
+    pass
+original = base.__init__
 def hidden(self, *args, **kwargs):
     original(self, *args, **kwargs)
     self.withdraw()
@@ -11,7 +18,7 @@ def smoke(self):
     assert hasattr(self, 'application_icon')
     assert hasattr(self, '_drop_handler')
     self.destroy()
-tk.Tk.__init__ = hidden
-tk.Tk.mainloop = smoke
+base.__init__ = hidden
+base.mainloop = smoke
 viewer.run_gui()
 print('PASS desktop construction, app icon, native file-drop hook and teardown')

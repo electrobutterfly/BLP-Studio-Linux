@@ -1,4 +1,4 @@
-"""BLP Studio: standalone texture viewer and converter."""
+"""BLP-Studio-Linux: standalone texture viewer and converter for Linux."""
 import argparse,json
 from pathlib import Path
 from operations import convert,inspect_blp,decode_mip
@@ -10,7 +10,7 @@ def run_gui(initial_files=None):
     show_viewer(initial_files)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
+    parser=argparse.ArgumentParser(description=__doc__,prog='BLP-Studio-Linux')
     parser.add_argument('source',nargs='?');parser.add_argument('destination',nargs='?')
     parser.add_argument('--inspect',type=Path,nargs='?',const=True)
     parser.add_argument('--format',choices=list(FORMATS))

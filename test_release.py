@@ -4,11 +4,13 @@ from PIL import Image
 from formats import FORMATS,load_image,parse_blp,parse_dds,get_comment
 
 def main():
-    executable=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).parent/'BLPStudio.exe'
+    default='BLPStudio.exe' if sys.platform=='win32' else Path('build')/'BLP-Studio-Linux'
+    executable=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).parent/default
+    flags={'creationflags':subprocess.CREATE_NO_WINDOW} if sys.platform=='win32' else {}
     with tempfile.TemporaryDirectory(prefix='blp-studio-release-') as tmp:
         folder=Path(tmp);source=folder/'source.png';Image.new('RGBA',(32,32),(155,75,35,170)).save(source)
         def run(*args):
-            result=subprocess.run([str(executable),*map(str,args)],capture_output=True,timeout=60,creationflags=subprocess.CREATE_NO_WINDOW)
+            result=subprocess.run([str(executable),*map(str,args)],capture_output=True,timeout=60,**flags)
             assert result.returncode==0,(result.returncode,result.stderr)
         for fmt,ext in FORMATS.items():
             target=folder/(fmt.replace(' ','-')+ext)

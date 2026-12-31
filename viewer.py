@@ -1,4 +1,4 @@
-"""BLP Studio desktop viewer. Zoom and stored mipmap selection are independent."""
+"""BLP-Studio-Linux desktop viewer. Zoom and stored mipmap selection are independent."""
 import math,queue,threading,sys
 from dataclasses import asdict,fields
 from pathlib import Path
@@ -26,7 +26,13 @@ def checker_tiles(rect,viewport):
 def run_gui(initial_files=None):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    root=tk.Tk();root.title('BLP Studio');root.geometry('980x760');root.minsize(760,580)
+    dnd=None
+    try:  # Native X11/XWayland file drops through TkDnD; plain Tk without it.
+        from tkinterdnd2 import DND_FILES,TkinterDnD
+        root=TkinterDnD.Tk();dnd=DND_FILES
+    except ImportError:
+        root=tk.Tk()
+    root.title('BLP-Studio-Linux');root.geometry('980x760');root.minsize(760,580)
     preferences=Preferences()
     try:options=Options(**preferences.data.get('export_options',{}))
     except (TypeError,ValueError):options=Options()
@@ -38,17 +44,58 @@ def run_gui(initial_files=None):
     view_menu.add_checkbutton(label='Resize window to image',variable=auto_size,command=save_view)
     help_menu=tk.Menu(menu,tearoff=False);menu.add_cascade(label='Help',menu=help_menu)
     def associate():
-        import os,winreg
-        if not getattr(sys,'frozen',False):messagebox.showinfo('File association','Use the packaged executable for Windows file association.');return
-        if not messagebox.askyesno('Register BLP Studio','Register this copy as an Open With choice for BLP files? Existing default applications will stay unchanged.'):return
-        executable=str(Path(sys.executable).resolve())
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER,r'Software\Classes\BLPStudio.Texture') as key:winreg.SetValueEx(key,'',0,winreg.REG_SZ,'BLP texture')
-        for suffix,value in [(r'DefaultIcon',f'"{executable}",0'),(r'shell\open\command',f'"{executable}" "%1"')]:
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER,r'Software\Classes\BLPStudio.Texture'+chr(92)+suffix) as key:winreg.SetValueEx(key,'',0,winreg.REG_SZ,value)
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER,r'Software\Classes\.blp\OpenWithProgids') as key:winreg.SetValueEx(key,'BLPStudio.Texture',0,winreg.REG_NONE,b'')
-        messagebox.showinfo('Registered','BLP Studio is registered. Right-click a BLP, choose Open with, and select BLP Studio. You can choose it as the default there.')
+        import shutil,subprocess
+        if not getattr(sys,'frozen',False):messagebox.showinfo('File association','Use the packaged executable for Linux file association.');return
+        if not messagebox.askyesno('Register BLP-Studio-Linux','Register this copy as an Open With choice for BLP files? Existing default applications will stay unchanged.'):return
+        executable=str(Path(sys.executable).resolve());home=Path.home()
+        desktop_dir=home/'.local/share/applications';desktop_dir.mkdir(parents=True,exist_ok=True)
+        icon_name='blp-studio-linux'
+        icon_src=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))/'Application.png'
+        if icon_src.exists():  # Install the artwork so file managers can show it.
+            icon_dir=home/'.local/share/icons/hicolor/256x256/apps';icon_dir.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(icon_src,icon_dir/(icon_name+'.png'));icon_name=icon_src  # fall back to the bundled file
+        (desktop_dir/'blp-studio-linux.desktop').write_text(
+            '[Desktop Entry]\nType=Application\nName=BLP-Studio-Linux\nComment=BLP texture viewer and converter\n'
+            f'Exec="{executable}" %f\nTerminal=false\nMimeType=application/x-blp;\nIcon={icon_name}\n'
+            'Categories=Graphics;2DGraphics;\n',encoding='utf-8')
+        mime_dir=home/'.local/share/mime/packages';mime_dir.mkdir(parents=True,exist_ok=True)  # per-user *.blp MIME type
+        (mime_dir/'blp-studio.xml').write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n'
+            '  <mime-type type="application/x-blp"><comment>Blizzard BLP texture</comment><glob pattern="*.blp"/></mime-type>\n'
+            '</mime-info>\n',encoding='utf-8')
+        apps=home/'.config/mimeapps.list';apps.parent.mkdir(parents=True,exist_ok=True)
+        text=apps.read_text(encoding='utf-8') if apps.exists() else ''
+        entry='application/x-blp=blp-studio-linux.desktop;'
+        lines=[l for l in text.splitlines() if not l.startswith('application/x-blp=')]
+        if '[Added Associations]' in lines:lines.insert(lines.index('[Added Associations]')+1,entry)
+        else:lines+=['[Added Associations]',entry]
+        apps.write_text('\n'.join(lines)+'\n',encoding='utf-8')
+        for command in (['update-mime-database',str(home/'.local/share/mime')],['update-desktop-database',str(desktop_dir)],
+                        ['xdg-mime','default','blp-studio-linux.desktop','application/x-blp']):
+            if shutil.which(command[0]):subprocess.run(command,capture_output=True)
+        messagebox.showinfo('Registered','BLP-Studio-Linux is registered. Right-click a BLP, choose Open with, and select BLP-Studio-Linux. You can choose it as the default there.')
+    def about():
+        import webbrowser
+        dialog=tk.Toplevel(root);dialog.title('About');dialog.transient(root);dialog.resizable(False,False)
+        panel=ttk.Frame(dialog,padding=(16,20,16,8));panel.pack(fill='both',expand=True)
+        tk.Label(panel,text='BLP Studio Linux',font=('Sans',15,'bold')).pack(anchor='w')
+        tk.Label(panel,text='Standalone BLP1/BLP2 and DDS texture viewer and converter for Linux.',
+                 wraplength=430,justify='left').pack(anchor='w',pady=(6,14))
+        def line(pieces):
+            row=ttk.Frame(panel);row.pack(anchor='w',fill='x',pady=1)
+            for text,url in pieces:
+                if url:
+                    label=tk.Label(row,text=text,fg='#1155cc',cursor='hand2')  # clickable link
+                    label.bind('<Button-1>',lambda event,address=url:webbrowser.open(address))
+                else:
+                    label=tk.Label(row,text=text)
+                label.pack(side='left')
+        line([('Maintained by K.Simon aka ',None),('electrobutterfly','https://github.com/electrobutterfly')])
+        line([('Windows version by ',None),('Kobiesan','https://github.com/Kobiesan/blp-studio')])
+        line([('Latest Release at ',None),('Github','https://github.com/electrobutterfly/BLP-Studio-Linux')])
+        ttk.Button(dialog,text='Close',command=dialog.destroy).pack(pady=(10,12))
     help_menu.add_command(label='Register for BLP files…',command=associate)
-    help_menu.add_command(label='About',command=lambda:messagebox.showinfo('BLP Studio','BLP Studio\nStandalone texture viewer/converter\nBuilt-in BLP1/BLP2 and DDS encoders\nPillow image library; bundled Python and Tcl/Tk\nOriginal files are preserved.'))
+    help_menu.add_command(label='About',command=about)
     icon_path=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))/'Application.png'
     if icon_path.exists():
         root.application_icon=ImageTk.PhotoImage(Image.open(icon_path));root.iconphoto(True,root.application_icon)
@@ -56,7 +103,7 @@ def run_gui(initial_files=None):
     status=tk.StringVar(value='Open textures to view or convert them. Existing outputs are never overwritten.')
     zoom=tk.StringVar(value='Fit');mip=tk.StringVar();channel=tk.StringVar(value='RGBA')
     top=ttk.Frame(root,padding=10);top.pack(fill='x')
-    ttk.Label(top,text='BLP Studio',font=('Segoe UI',15,'bold')).pack(side='left')
+    ttk.Label(top,text='BLP-Studio-Linux',font=('Sans',15,'bold')).pack(side='left')
     ttk.Label(top,text='Standalone texture viewer and converter').pack(side='left',padx=16)
     actions=ttk.Frame(root,padding=(10,0));actions.pack(fill='x')
     export_bar=ttk.Frame(root,padding=(10,6));export_bar.pack(fill='x')
@@ -273,6 +320,8 @@ def run_gui(initial_files=None):
     zoom.trace_add('write',reset_view);channel.trace_add('write',render);mip_box.bind('<<ComboboxSelected>>',reset_view)
     lb.bind('<<ListboxSelect>>',select);canvas.bind('<Configure>',render)
     canvas.bind('<MouseWheel>',lambda event:change_zoom(1 if event.delta>0 else -1))
+    canvas.bind('<Button-4>',lambda event:change_zoom(1))   # X11 wheel events
+    canvas.bind('<Button-5>',lambda event:change_zoom(-1))
     root.bind('<Control-plus>',lambda event:change_zoom(1));root.bind('<Control-minus>',lambda event:change_zoom(-1))
     def next_file(direction):
         if not files:return
@@ -304,8 +353,14 @@ def run_gui(initial_files=None):
             preferences.remember(added[-1]);lb.selection_clear(0,'end');lb.selection_set(files.index(added[-1]));select()
     def initial_open():
         add_paths(initial_files or [])
+        root._drop_handler=None
         try:
-            from windows_drop import install
-            install(root,add_paths)
+            if dnd is not None:
+                root.drop_target_register(dnd)
+                root._drop_handler=lambda event:add_paths(root.tk.splitlist(event.data))
+                root.dnd_bind('<<Drop>>',root._drop_handler)
+            elif sys.platform=='win32':  # kept for the old Windows recipe
+                from windows_drop import install
+                root._drop_handler=install(root,add_paths)
         except Exception as exc:status.set('File drop could not be enabled: '+str(exc))
     root.after(0,initial_open);poll();root.mainloop()

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (Linux port)
+
+- Native Linux x64 build; app renamed BLP-Studio-Linux.
+- Drag-and-drop via TkDnD (X11/XWayland) instead of the Windows shell hook.
+- File association uses a per-user XDG desktop entry and *.blp MIME type.
+- Settings persist in ~/.config/BLP-Studio-Linux/settings.json.
+- Builds land in build/ as a one-file executable; release AppImages are
+  packaged by an agent helper kept in the gitignored .local/ folder.
+- About dialog lists maintainer (electrobutterfly), the Windows version
+  (Kobiesan) and the release page, with clickable links.
+
 ## 0.1.0-beta.1
 
 First public beta for Windows x64.

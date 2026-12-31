@@ -4,7 +4,8 @@ The MIT license in LICENSE covers BLP Studio's own code and documentation.
 Third-party libraries retain their upstream licenses; full notices are in
 licenses/. The application artwork is described separately in ASSETS.md.
 
-The portable executable bundles Python 3.12, Tcl/Tk 8.6 and Pillow 12.3.0.
+The portable executable bundles Python 3.12, Tcl/Tk 8.6, Pillow 12.3.0 and
+TkDnD 0.7.0 (MIT) for native X11/XWayland file drops.
 PyInstaller 6.22.3 supplies the executable bootloader under its distribution
 exception. Pillow includes compiled image-library components; their notices
 are preserved even for formats not exposed in BLP Studio's interface.
@@ -14,6 +15,7 @@ are preserved even for formats not exposed in BLP Studio's interface.
 | Python | Python-LICENSE.txt (PSF license and included notices) |
 | Pillow | Pillow-LICENSE.txt (MIT-CMU) |
 | Tcl / Tk | Tcl-LICENSE.txt / Tk-LICENSE.txt |
+| TkDnD | tkinterdnd2-LICENSE.txt (MIT) |
 | PyInstaller | PyInstaller-LICENSE.txt (GPL with bootloader distribution exception) |
 | libjpeg-turbo / IJG JPEG | libjpeg-turbo-LICENSE.txt / libjpeg-IJG-LICENSE.txt |
 | zlib-ng | zlib-ng-LICENSE.txt |

@@ -3,8 +3,8 @@ import json,os
 from pathlib import Path
 
 def settings_path():
-    base=Path(os.environ.get('APPDATA') or (Path.home()/'.config'))
-    return base/'BLP Studio/settings.json'
+    base=Path(os.environ.get('XDG_CONFIG_HOME') or (Path.home()/'.config'))
+    return base/'BLP-Studio-Linux/settings.json'
 
 class Preferences:
     def __init__(self,path=None):

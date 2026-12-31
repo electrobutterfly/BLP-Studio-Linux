@@ -48,7 +48,7 @@ def convert(source,destination,options=None,cancel=None,progress=None):
     if 'Paletted' in options.format and options.format.startswith('BLP') and error!=0:raise ValueError('Palette alpha changed.')
     if options.format=='PNG' and any(bounds!=(0,0) for bounds in ImageChops.difference(reference,decoded).getextrema()):raise ValueError('Lossless PNG validation failed.')
     report={k:v for k,v in info.items() if k not in ('offsets','sizes','base','offset_at')}
-    report.update(source=source.name,destination=destination.name,codec='BLP Studio',maximum_alpha_error=error,options=asdict(options))
+    report.update(source=source.name,destination=destination.name,codec='BLP-Studio-Linux',maximum_alpha_error=error,options=asdict(options))
     write_new(destination,data,report);return report
 
 def optimize(source,destination,compress_palette=True):
