@@ -1,4 +1,8 @@
 """Hidden-window smoke test of desktop construction and native hooks."""
+import os
+if not os.environ.get('DISPLAY') and not os.environ.get('WAYLAND_DISPLAY'):
+    print('SKIP desktop construction: no display available (CI provides one via xvfb-run).')
+    raise SystemExit(0)
 import tkinter as tk
 import viewer
 
